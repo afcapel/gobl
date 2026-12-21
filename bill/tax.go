@@ -13,7 +13,9 @@ import (
 type Tax struct {
 	// Category of the tax already included in the line item prices, especially
 	// useful for B2C retailers with customers who prefer final prices inclusive of
-	// tax.
+	// tax. Use `TAXES` when each price includes every tax of its line, except
+	// retained and informative taxes, such as a menu price that includes VAT and
+	// a consumption tax.
 	PricesInclude cbc.Code `json:"prices_include,omitempty" jsonschema:"title=Prices Include"`
 
 	// Rounding model used to perform tax calculations on the invoice. This

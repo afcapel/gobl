@@ -62,6 +62,9 @@ func categoryDefRules() *rules.Set {
 	return rules.For(new(CategoryDef),
 		rules.Field("code",
 			rules.Assert("01", "category def code is required", is.Present),
+			rules.Assert("05", "category def code cannot be TAXES, the prices_include value for all taxes",
+				is.Func("not TAXES", categoryCodeNotTaxes),
+			),
 		),
 		rules.Field("name",
 			rules.Assert("02", "category def name is required", is.Present),
@@ -73,6 +76,11 @@ func categoryDefRules() *rules.Set {
 			is.Expr("!Retained || !Informative"),
 		),
 	)
+}
+
+func categoryCodeNotTaxes(val any) bool {
+	code, ok := val.(cbc.Code)
+	return !ok || code != PricesIncludeTaxes
 }
 
 // KeyDef provides the key definition for the category, if it exists.

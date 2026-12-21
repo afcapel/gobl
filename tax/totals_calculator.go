@@ -16,7 +16,7 @@ type TotalCalculator struct {
 	Currency currency.Code
 	Date     cal.Date
 	Lines    []TaxableLine
-	Includes cbc.Code // Tax included in price
+	Includes cbc.Code // Tax category included in prices, or PricesIncludeTaxes
 
 	zero num.Amount
 }
@@ -62,6 +62,26 @@ func (tc *TotalCalculator) prepareCombos(taxLines []*taxLine) error {
 		}
 	}
 	return nil
+}
+
+// includedCombos provides the line's combos whose taxes its price includes,
+// leaving out exempt combos, which include nothing.
+func (tc *TotalCalculator) includedCombos(taxes Set) ([]*Combo, error) {
+	if tc.Includes.IsEmpty() {
+		return nil, nil
+	}
+	var combos []*Combo
+	for _, c := range taxes {
+		if c.Category == tc.Includes {
+			if err := tc.checkIncludedCombo(c); err != nil {
+				return nil, err
+			}
+		}
+		if c.Percent != nil && pricesIncludeCombo(tc.Includes, c) {
+			combos = append(combos, c)
+		}
+	}
+	return combos, nil
 }
 
 // checkIncludedCombo ensures the combo's category can be used for

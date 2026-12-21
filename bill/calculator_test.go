@@ -13,6 +13,7 @@ import (
 	"github.com/invopop/gobl/pay"
 	"github.com/invopop/gobl/regimes/br"
 	"github.com/invopop/gobl/regimes/es"
+	"github.com/invopop/gobl/regimes/hr"
 	"github.com/invopop/gobl/rules"
 	"github.com/invopop/gobl/tax"
 	"github.com/stretchr/testify/assert"
@@ -797,5 +798,98 @@ func TestCalculatePricesIncludeCurrencyRounding(t *testing.T) {
 		assert.Equal(t, "1239.67", vat.Base.String())
 		assert.Equal(t, "260.33", vat.Amount.String())
 		assert.Equal(t, "1239.67", irpf.Base.String())
+	})
+}
+
+// With prices_include TAXES, a price includes every tax of its line, such as
+// Croatia's VAT and, on drinks, its consumption tax (PP).
+func TestCalculatePricesIncludeTaxes(t *testing.T) {
+	vat25 := &tax.Combo{Category: tax.CategoryVAT, Percent: num.NewPercentage(250, 3)}
+	vat13 := &tax.Combo{Category: tax.CategoryVAT, Percent: num.NewPercentage(130, 3)}
+	pp3 := &tax.Combo{Category: hr.TaxCategoryPP, Percent: num.NewPercentage(3, 2)}
+	taxes := func(combos ...*tax.Combo) tax.Set {
+		set := make(tax.Set, len(combos))
+		for i, c := range combos {
+			cc := *c
+			set[i] = &cc
+		}
+		return set
+	}
+	line := func(name string, cents int64, combos ...*tax.Combo) *bill.Line {
+		return &bill.Line{
+			Quantity: num.MakeAmount(1, 0),
+			Item:     &org.Item{Name: name, Price: num.NewAmount(cents, 2)},
+			Taxes:    taxes(combos...),
+		}
+	}
+	receipt := func(t *testing.T, lines ...*bill.Line) *bill.Invoice {
+		t.Helper()
+		inv := baseInvoice(t, lines...)
+		inv.Supplier.TaxID = &tax.Identity{Country: "HR", Code: "12345678903"}
+		inv.Customer = nil
+		inv.Tax.PricesInclude = tax.PricesIncludeTaxes
+		return inv
+	}
+
+	t.Run("the totals take out every tax of the line", func(t *testing.T) {
+		inv := receipt(t, line("Wine", 3000, vat25, pp3))
+		require.NoError(t, inv.Calculate())
+		assert.Equal(t, "30.00", inv.Totals.Sum.String())
+		assert.Equal(t, "6.56", inv.Totals.TaxIncluded.String(), "VAT 5.86 and PP 0.70")
+		assert.Equal(t, "23.44", inv.Totals.Total.String())
+		assert.Equal(t, "6.56", inv.Totals.Tax.String())
+		assert.Equal(t, "30.00", inv.Totals.Payable.String())
+	})
+
+	t.Run("with line and document discounts and charges", func(t *testing.T) {
+		wine := line("Wine", 3000, vat25, pp3)
+		wine.Discounts = []*bill.LineDiscount{{Reason: "Happy hour", Amount: num.MakeAmount(500, 2)}}
+		pizza := line("Pizza", 1200, vat13)
+		pizza.Charges = []*bill.LineCharge{{Reason: "Extra cheese", Amount: num.MakeAmount(150, 2)}}
+		inv := receipt(t, wine, pizza)
+		inv.Charges = []*bill.Charge{{Reason: "Cover", Amount: num.MakeAmount(200, 2), Taxes: taxes(vat25, pp3)}}
+		inv.Discounts = []*bill.Discount{{Reason: "Loyalty", Amount: num.MakeAmount(100, 2), Taxes: taxes(vat13)}}
+		require.NoError(t, inv.Calculate())
+		// 25.00 + 13.50 + 2.00 - 1.00, as the customer pays it
+		assert.Equal(t, "39.50", inv.Totals.Payable.String())
+		assert.Equal(t, "39.50", inv.Totals.Sum.Add(*inv.Totals.Charge).Subtract(*inv.Totals.Discount).String())
+	})
+
+	t.Run("removing the included taxes keeps the amount payable", func(t *testing.T) {
+		inv := receipt(t,
+			line("Beer", 420, vat25, pp3),
+			line("Pizza", 1200, vat13),
+		)
+		inv.Charges = []*bill.Charge{{
+			Reason: "Cover",
+			Amount: num.MakeAmount(200, 2),
+			Taxes:  taxes(vat25, pp3),
+		}}
+		require.NoError(t, inv.Calculate())
+		require.Equal(t, "18.20", inv.Totals.Payable.String())
+
+		require.NoError(t, inv.RemoveIncludedTaxes())
+		assert.True(t, inv.Tax.PricesInclude.IsEmpty())
+		assert.Equal(t, "3.2813", inv.Lines[0].Item.Price.String(), "4.20 / 1.28")
+		assert.Equal(t, "10.6195", inv.Lines[1].Item.Price.String(), "12.00 / 1.13")
+		assert.Equal(t, "1.5625", inv.Charges[0].Amount.String(), "2.00 / 1.28")
+		assert.Equal(t, "18.20", inv.Totals.Payable.String())
+	})
+
+	t.Run("a retained tax is not part of the price", func(t *testing.T) {
+		inv := baseInvoice(t, &bill.Line{
+			Quantity: num.MakeAmount(1, 0),
+			Item:     &org.Item{Name: "Consulting", Price: num.NewAmount(12100, 2)},
+			Taxes: tax.Set{
+				{Category: tax.CategoryVAT, Rate: tax.RateGeneral},
+				{Category: es.TaxCategoryIRPF, Percent: num.NewPercentage(15, 2)},
+			},
+		})
+		inv.Tax.PricesInclude = tax.PricesIncludeTaxes
+		require.NoError(t, inv.Calculate())
+		assert.Equal(t, "21.00", inv.Totals.TaxIncluded.String())
+		assert.Equal(t, "100.00", inv.Totals.Total.String())
+		assert.Equal(t, "15.00", inv.Totals.RetainedTax.String())
+		assert.Equal(t, "106.00", inv.Totals.Payable.String())
 	})
 }

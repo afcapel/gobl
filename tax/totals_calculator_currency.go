@@ -1,6 +1,10 @@
 package tax
 
 import (
+	"fmt"
+	"slices"
+	"strings"
+
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/num"
 )
@@ -22,7 +26,7 @@ func (tc *TotalCalculator) calculateCurrencyTotals(t *Total, taxLines []*taxLine
 	// rounded to the currency's precision.
 	for _, tl := range taxLines {
 		for _, c := range tl.taxes {
-			if c.Category == tc.Includes && c.Percent != nil {
+			if c.Percent != nil && pricesIncludeCombo(tc.Includes, c) {
 				// base already accumulated during extraction
 				continue
 			}
@@ -35,50 +39,106 @@ func (tc *TotalCalculator) calculateCurrencyTotals(t *Total, taxLines []*taxLine
 	return nil
 }
 
-// extractIncludedTaxes removes the included tax from each line's total.
-// The tax is calculated over the accumulated sum of the rate's tax-inclusive
-// line totals, with each line assuming the increment, so that the resulting
-// bases and tax amounts will always add up to the sum of the original totals.
+// extractIncludedTaxes removes the included taxes from each line's total.
+// Lines that include the same rates share running sums of their
+// tax-inclusive totals. Each tax is calculated over the running sum, and
+// each line takes the increment, so that the resulting bases and tax amounts
+// always add up to the sum of the original totals. This is also how a till
+// works out the taxes of a receipt: per group of rates, from the sum of the
+// prices.
 func (tc *TotalCalculator) extractIncludedTaxes(t *Total, taxLines []*taxLine) error {
-	if tc.Includes.IsEmpty() {
-		return nil
-	}
+	groups := make(map[string]*includedGroup)
 	for _, tl := range taxLines {
-		c := tl.taxes.Get(tc.Includes)
-		if c == nil {
-			continue
-		}
-		if err := tc.checkIncludedCombo(c); err != nil {
+		combos, err := tc.includedCombos(tl.taxes)
+		if err != nil {
 			return err
 		}
-		if c.Percent == nil {
-			// no taxes, skip
+		if len(combos) == 0 {
 			continue
 		}
-		// use the rate total to accumulate the running sums of the
-		// tax-inclusive totals and their taxes, with four extra decimal
-		// places of precision to avoid double-rounding errors close to
-		// the currency's rounding boundaries
-		rt := t.rateTotalFor(c, tc.zero)
-		rt.Base = rt.Base.Add(tl.total)
-		tax := c.Percent.From(rt.Base.Upscale(4)).Rescale(tc.zero.Exp())
-		tl.total = tl.total.Subtract(tax.Subtract(rt.Amount))
-		rt.Amount = tax
-	}
-
-	// swap the accumulated tax-inclusive totals for the final bases
-	if ct := t.Category(tc.Includes); ct != nil {
-		for _, rt := range ct.Rates {
-			rt.Base = rt.Base.Subtract(rt.Amount)
+		rates := make([]*RateTotal, len(combos))
+		for i, c := range combos {
+			rates[i] = t.rateTotalFor(c, tc.zero)
 		}
+		key := includedGroupKey(rates)
+		g := groups[key]
+		if g == nil {
+			g = newIncludedGroup(combos, rates, tc.zero)
+			groups[key] = g
+		}
+		tl.total = g.extract(tl.total, tc.zero.Exp())
 	}
 	return nil
+}
+
+// includedGroup holds the running sums of the lines that include the same
+// rates in their prices.
+type includedGroup struct {
+	combos  []*Combo
+	rates   []*RateTotal
+	percent num.Percentage // sum of the included percents
+	gross   num.Amount     // running sum of the tax-inclusive totals
+	base    num.Amount     // running sum of the extracted bases
+	taxes   []num.Amount   // running sum of each extracted tax
+}
+
+func newIncludedGroup(combos []*Combo, rates []*RateTotal, zero num.Amount) *includedGroup {
+	g := &includedGroup{
+		combos:  combos,
+		rates:   rates,
+		percent: percentSum(combos),
+		gross:   zero,
+		base:    zero,
+		taxes:   make([]num.Amount, len(combos)),
+	}
+	for i := range g.taxes {
+		g.taxes[i] = zero
+	}
+	return g
+}
+
+// includedGroupKey identifies a combination of rates, whatever the order in
+// which a line lists its taxes.
+func includedGroupKey(rates []*RateTotal) string {
+	keys := make([]string, len(rates))
+	for i, rt := range rates {
+		keys[i] = fmt.Sprintf("%p", rt)
+	}
+	slices.Sort(keys)
+	return strings.Join(keys, ";")
+}
+
+// extract adds a line's tax-inclusive total to the running sums, and returns
+// the line's base. Four extra decimal places avoid double-rounding errors
+// close to the currency's rounding boundaries.
+func (g *includedGroup) extract(total num.Amount, exp uint32) num.Amount {
+	g.gross = g.gross.Add(total)
+	gross := g.gross.Upscale(4)
+	base := g.gross
+	for i, c := range g.combos {
+		var tax num.Amount
+		if len(g.combos) == 1 {
+			tax = c.Percent.From(gross)
+		} else {
+			tax = c.Percent.Of(gross.Divide(g.percent.Factor()))
+		}
+		tax = tax.Rescale(exp)
+		g.rates[i].Amount = g.rates[i].Amount.Add(tax.Subtract(g.taxes[i]))
+		g.taxes[i] = tax
+		base = base.Subtract(tax)
+	}
+	lineBase := base.Subtract(g.base)
+	g.base = base
+	for _, rt := range g.rates {
+		rt.Base = rt.Base.Add(lineBase)
+	}
+	return lineBase
 }
 
 // calculateCurrencyFinalSums provides the final category and document sums
 // from the accumulated bases at the currency's precision, keeping any tax
 // amounts already extracted from the tax-inclusive totals of the included
-// category.
+// categories.
 func (t *Total) calculateCurrencyFinalSums(zero num.Amount, includes cbc.Code) {
 	t.Sum = zero
 	t.Retained = nil
@@ -90,7 +150,7 @@ func (t *Total) calculateCurrencyFinalSums(zero num.Amount, includes cbc.Code) {
 				rt.Amount = zero
 				continue // exempt, nothing else to do
 			}
-			if ct.Code != includes {
+			if includes.IsEmpty() || !pricesIncludeCategory(includes, ct) {
 				rt.Amount = rt.Percent.Of(rt.Base)
 			}
 			ct.Amount = ct.Amount.Add(rt.Amount)

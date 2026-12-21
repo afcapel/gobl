@@ -31,21 +31,15 @@ func (tc *TotalCalculator) calculatePreciseTotals(t *Total, taxLines []*taxLine)
 }
 
 // removeIncludedTaxes performs a pre-loop to update all the line totals
-// with the total minus the included tax.
+// with the total minus the included taxes, taken out together.
 func (tc *TotalCalculator) removeIncludedTaxes(taxLines []*taxLine) error {
-	if tc.Includes.IsEmpty() {
-		return nil
-	}
 	for _, tl := range taxLines {
-		if c := tl.taxes.Get(tc.Includes); c != nil {
-			if err := tc.checkIncludedCombo(c); err != nil {
-				return err
-			}
-			if c.Percent == nil {
-				// no taxes, skip
-				continue
-			}
-			tl.total = tl.total.Remove(*c.Percent)
+		combos, err := tc.includedCombos(tl.taxes)
+		if err != nil {
+			return err
+		}
+		if len(combos) > 0 {
+			tl.total = tl.total.Remove(percentSum(combos))
 		}
 	}
 	return nil
