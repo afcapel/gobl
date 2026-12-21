@@ -67,6 +67,11 @@
               "id": "GOBL-TAX-CATEGORYDEF-01",
               "desc": "category def code is required",
               "tests": "present"
+            },
+            {
+              "id": "GOBL-TAX-CATEGORYDEF-05",
+              "desc": "category def code cannot be TAXES, the prices_include value for all taxes",
+              "tests": "not TAXES"
             }
           ]
         },

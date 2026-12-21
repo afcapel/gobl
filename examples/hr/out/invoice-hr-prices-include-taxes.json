@@ -1,0 +1,240 @@
+{
+	"$schema": "https://gobl.org/draft-0/envelope",
+	"head": {
+		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
+		"dig": {
+			"alg": "sha256",
+			"val": "15be151c340e7f8d5caed193def4b48b119287ca265a3c3aacdedf8422985e89"
+		}
+	},
+	"doc": {
+		"$schema": "https://gobl.org/draft-0/bill/invoice",
+		"$regime": "HR",
+		"uuid": "019b3e9c-6d52-7a31-8e4f-1c2d3e4f5a80",
+		"type": "standard",
+		"series": "POS1",
+		"code": "1878",
+		"issue_date": "2026-11-06",
+		"currency": "EUR",
+		"tax": {
+			"prices_include": "TAXES",
+			"rounding": "currency"
+		},
+		"supplier": {
+			"name": "Konoba Split d.o.o.",
+			"tax_id": {
+				"country": "HR",
+				"code": "12345678903"
+			}
+		},
+		"lines": [
+			{
+				"i": 1,
+				"quantity": "1",
+				"item": {
+					"name": "Somersby 0.33l",
+					"price": "4.20"
+				},
+				"sum": "4.20",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "25.0%"
+					},
+					{
+						"cat": "PP",
+						"percent": "3%"
+					}
+				],
+				"total": "4.20"
+			},
+			{
+				"i": 2,
+				"quantity": "1",
+				"item": {
+					"name": "Točeno pivo 0.5l",
+					"price": "4.60"
+				},
+				"sum": "4.60",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "25.0%"
+					},
+					{
+						"cat": "PP",
+						"percent": "3%"
+					}
+				],
+				"total": "4.60"
+			},
+			{
+				"i": 3,
+				"quantity": "1",
+				"item": {
+					"name": "BBQ BURGER",
+					"price": "12.90"
+				},
+				"sum": "12.90",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "reduced",
+						"percent": "13.0%"
+					}
+				],
+				"total": "12.90"
+			},
+			{
+				"i": 4,
+				"quantity": "1",
+				"item": {
+					"name": "pasteta",
+					"price": "6.10"
+				},
+				"sum": "6.10",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "reduced",
+						"percent": "13.0%"
+					}
+				],
+				"total": "6.10"
+			},
+			{
+				"i": 5,
+				"quantity": "1",
+				"item": {
+					"name": "kruh s lukom",
+					"price": "4.20"
+				},
+				"sum": "4.20",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "reduced",
+						"percent": "13.0%"
+					}
+				],
+				"total": "4.20"
+			},
+			{
+				"i": 6,
+				"quantity": "2",
+				"item": {
+					"name": "postava stola",
+					"price": "0.50"
+				},
+				"sum": "1.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "25.0%"
+					},
+					{
+						"cat": "PP",
+						"percent": "3%"
+					}
+				],
+				"total": "1.00"
+			},
+			{
+				"i": 7,
+				"quantity": "1",
+				"item": {
+					"name": "Pizza tuna",
+					"price": "12.00"
+				},
+				"sum": "12.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "reduced",
+						"percent": "13.0%"
+					}
+				],
+				"total": "12.00"
+			},
+			{
+				"i": 8,
+				"quantity": "0.4",
+				"item": {
+					"name": "Bijelo vino 1l",
+					"price": "20.00"
+				},
+				"sum": "8.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "25.0%"
+					},
+					{
+						"cat": "PP",
+						"percent": "3%"
+					}
+				],
+				"total": "8.00"
+			}
+		],
+		"payment": {
+			"instructions": {
+				"key": "cash"
+			}
+		},
+		"totals": {
+			"sum": "53.00",
+			"tax_included": "7.95",
+			"total": "45.05",
+			"taxes": {
+				"categories": [
+					{
+						"code": "VAT",
+						"rates": [
+							{
+								"key": "standard",
+								"base": "13.90",
+								"percent": "25.0%",
+								"amount": "3.48"
+							},
+							{
+								"key": "standard",
+								"base": "31.15",
+								"percent": "13.0%",
+								"amount": "4.05"
+							}
+						],
+						"amount": "7.53"
+					},
+					{
+						"code": "PP",
+						"rates": [
+							{
+								"base": "13.90",
+								"percent": "3%",
+								"amount": "0.42"
+							}
+						],
+						"amount": "0.42"
+					}
+				],
+				"sum": "7.95"
+			},
+			"tax": "7.95",
+			"total_with_tax": "53.00",
+			"payable": "53.00"
+		}
+	}
+}

@@ -1,0 +1,93 @@
+# A restaurant receipt with menu prices: drinks and the cover charge include
+# VAT and the consumption tax (PP), food includes VAT. prices_include TAXES
+# takes all the taxes of a line out of its price together, as the till does:
+# VAT 25% 3.48 and PP 0.42 on a base of 13.90, VAT 13% 4.05 on 31.15, and
+# 53.00 in total. The currency rounding rule gives the till's base of 13.90;
+# the precise rule would round 13.90625 to 13.91.
+$schema: "https://gobl.org/draft-0/bill/invoice"
+$regime: "HR"
+uuid: "019b3e9c-6d52-7a31-8e4f-1c2d3e4f5a80"
+type: standard
+series: "POS1"
+code: "1878"
+issue_date: "2026-11-06"
+currency: "EUR"
+tax:
+  prices_include: TAXES
+  rounding: currency
+
+supplier:
+  tax_id:
+    country: "HR"
+    code: "12345678903"
+  name: "Konoba Split d.o.o."
+
+lines:
+  - quantity: 1
+    item:
+      name: "Somersby 0.33l"
+      price: "4.20"
+    taxes:
+      - cat: VAT
+        rate: general
+      - cat: PP
+        percent: "3%"
+  - quantity: 1
+    item:
+      name: "Točeno pivo 0.5l"
+      price: "4.60"
+    taxes:
+      - cat: VAT
+        rate: general
+      - cat: PP
+        percent: "3%"
+  - quantity: 1
+    item:
+      name: "BBQ BURGER"
+      price: "12.90"
+    taxes:
+      - cat: VAT
+        rate: reduced
+  - quantity: 1
+    item:
+      name: "pasteta"
+      price: "6.10"
+    taxes:
+      - cat: VAT
+        rate: reduced
+  - quantity: 1
+    item:
+      name: "kruh s lukom"
+      price: "4.20"
+    taxes:
+      - cat: VAT
+        rate: reduced
+  - quantity: 2
+    item:
+      name: "postava stola"
+      price: "0.50"
+    taxes:
+      - cat: VAT
+        rate: general
+      - cat: PP
+        percent: "3%"
+  - quantity: 1
+    item:
+      name: "Pizza tuna"
+      price: "12.00"
+    taxes:
+      - cat: VAT
+        rate: reduced
+  - quantity: 0.4
+    item:
+      name: "Bijelo vino 1l"
+      price: "20.00"
+    taxes:
+      - cat: VAT
+        rate: general
+      - cat: PP
+        percent: "3%"
+
+payment:
+  instructions:
+    key: "cash"
