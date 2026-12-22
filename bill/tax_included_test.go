@@ -68,20 +68,17 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 				assert.Equal(t, "118.00", inv.Totals.Payable.String())
 			})
 
-			t.Run("mixed lines are grouped apart", func(t *testing.T) {
+			t.Run("mixed lines share one rate total", func(t *testing.T) {
 				inv := includedInvoice("ES", rr,
 					includedLine(12100, includedCombo("VAT", 210, true)),
 					includedLine(20000, includedCombo("VAT", 210, false)),
 				)
 				require.NoError(t, inv.Calculate())
 				rates := inv.Totals.Taxes.Category(tax.CategoryVAT).Rates
-				require.Len(t, rates, 2)
-				assert.True(t, rates[0].Included)
-				assert.Equal(t, "100.00", rates[0].Base.String())
-				assert.Equal(t, "21.00", rates[0].Amount.String())
-				assert.False(t, rates[1].Included)
-				assert.Equal(t, "200.00", rates[1].Base.String())
-				assert.Equal(t, "42.00", rates[1].Amount.String())
+				require.Len(t, rates, 1)
+				assert.False(t, rates[0].Included)
+				assert.Equal(t, "300.00", rates[0].Base.String())
+				assert.Equal(t, "63.00", rates[0].Amount.String())
 				assert.Equal(t, "21.00", inv.Totals.TaxIncluded.String())
 				assert.Equal(t, "300.00", inv.Totals.Total.String())
 				assert.Equal(t, "363.00", inv.Totals.Payable.String())
@@ -91,6 +88,26 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 				require.Len(t, rates, 1)
 				assert.Equal(t, "300.00", rates[0].Base.String())
 				assert.Equal(t, "363.00", inv.Totals.Payable.String())
+			})
+
+			t.Run("mixed lines keep other rates apart", func(t *testing.T) {
+				inv := includedInvoice("ES", rr,
+					includedLine(12100, includedCombo("VAT", 210, true)),
+					includedLine(11000, includedCombo("VAT", 100, true)),
+					includedLine(20000, includedCombo("VAT", 210, false)),
+				)
+				require.NoError(t, inv.Calculate())
+				rates := inv.Totals.Taxes.Category(tax.CategoryVAT).Rates
+				require.Len(t, rates, 2)
+				assert.False(t, rates[0].Included)
+				assert.Equal(t, "300.00", rates[0].Base.String())
+				assert.Equal(t, "63.00", rates[0].Amount.String())
+				assert.True(t, rates[1].Included)
+				assert.Equal(t, "100.00", rates[1].Base.String())
+				assert.Equal(t, "10.00", rates[1].Amount.String())
+				assert.Equal(t, "31.00", inv.Totals.TaxIncluded.String())
+				assert.Equal(t, "400.00", inv.Totals.Total.String())
+				assert.Equal(t, "473.00", inv.Totals.Payable.String())
 			})
 
 			t.Run("exempt has nothing to include", func(t *testing.T) {

@@ -204,26 +204,61 @@ func (t *Total) Negate() *Total {
 // extensions, and included flag, but potentially different amounts. Keys are ignored during
 // comparisons as only the output is relevant.
 func (rt *RateTotal) Matches(rt2 *RateTotal) bool {
-	if rt.Included == rt2.Included && rt.Ext.Equals(rt2.Ext) {
-		if rt.Country == rt2.Country {
-			if rt.Percent == nil && rt2.Percent == nil {
-				return true
+	return rt.Included == rt2.Included && rt.sameRate(rt2)
+}
+
+// sameRate returns true if the two totals have the same country, percent,
+// surcharge and extensions, whether or not the tax was included in prices.
+func (rt *RateTotal) sameRate(rt2 *RateTotal) bool {
+	if !rt.Ext.Equals(rt2.Ext) || rt.Country != rt2.Country {
+		return false
+	}
+	if rt.Percent == nil || rt2.Percent == nil {
+		return rt.Percent == nil && rt2.Percent == nil
+	}
+	if !rt.Percent.Equals(*rt2.Percent) {
+		return false
+	}
+	if rt.Surcharge == nil || rt2.Surcharge == nil {
+		return rt.Surcharge == nil && rt2.Surcharge == nil
+	}
+	return rt.Surcharge.Percent.Equals(rt2.Surcharge.Percent)
+}
+
+// mergeIncludedRates combines, in each category, the rate totals that differ
+// only in whether the tax was included in prices, so that each rate appears
+// once. A merged rate total is not marked as included, as only part of it was.
+func (t *Total) mergeIncludedRates() {
+	for _, ct := range t.Categories {
+		rates := make([]*RateTotal, 0, len(ct.Rates))
+		for _, rt := range ct.Rates {
+			if m := findSameRate(rates, rt); m != nil {
+				m.add(rt)
+				m.Included = false
+				continue
 			}
-			if rt.Percent != nil && rt2.Percent != nil {
-				if rt.Percent.Equals(*rt2.Percent) {
-					if rt.Surcharge == nil && rt2.Surcharge == nil {
-						return true
-					}
-					if rt.Surcharge != nil && rt2.Surcharge != nil {
-						if rt.Surcharge.Percent.Equals(rt2.Surcharge.Percent) {
-							return true
-						}
-					}
-				}
-			}
+			rates = append(rates, rt)
+		}
+		ct.Rates = rates
+	}
+}
+
+func findSameRate(rates []*RateTotal, rt *RateTotal) *RateTotal {
+	for _, r := range rates {
+		if r.sameRate(rt) {
+			return r
 		}
 	}
-	return false
+	return nil
+}
+
+// add sums the base and amounts of a rate total with the same rate.
+func (rt *RateTotal) add(rt2 *RateTotal) {
+	rt.Base = rt.Base.MatchPrecision(rt2.Base).Add(rt2.Base)
+	rt.Amount = rt.Amount.MatchPrecision(rt2.Amount).Add(rt2.Amount)
+	if rt.Surcharge != nil {
+		rt.Surcharge.Amount = rt.Surcharge.Amount.MatchPrecision(rt2.Surcharge.Amount).Add(rt2.Surcharge.Amount)
+	}
 }
 
 // Clone creates a new total with the same values as the original, but in an

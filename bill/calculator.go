@@ -172,7 +172,7 @@ func calculate(doc billable) error {
 	}
 
 	// Remove any included taxes from the total.
-	if ti := t.Taxes.Included(); ti != nil {
+	if ti := tc.Included(); ti != nil {
 		t.TaxIncluded = ti
 		t.Total = t.Total.MatchPrecision(*ti).Subtract(*ti)
 	}
