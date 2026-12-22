@@ -19,7 +19,8 @@ type TotalCalculator struct {
 	// Includes marks every combo with the category as included.
 	Includes cbc.Code
 
-	zero num.Amount
+	zero     num.Amount
+	included *num.Amount
 }
 
 // TaxableLine defines what we expect from a line in order to subsequently calculate
@@ -47,9 +48,23 @@ func (tc *TotalCalculator) Calculate(t *Total) error {
 	}
 
 	if tc.Rounding == RoundingRuleCurrency {
-		return tc.calculateCurrencyTotals(t, taxLines)
+		tc.calculateCurrencyTotals(t, taxLines)
+	} else {
+		tc.calculatePreciseTotals(t, taxLines)
 	}
-	return tc.calculatePreciseTotals(t, taxLines)
+
+	// Included and non-included taxes at the same rate are calculated
+	// apart, but reported as a single rate: the merge hides which part
+	// of the amount was included, so keep that sum first.
+	tc.included = t.included()
+	t.mergeIncludedRates()
+	return nil
+}
+
+// Included provides the sum of the tax amounts that were included in the
+// line totals during the last calculation, or nil if there were none.
+func (tc *TotalCalculator) Included() *num.Amount {
+	return tc.included
 }
 
 // prepareCombos ensures the tax combos of every line have been calculated

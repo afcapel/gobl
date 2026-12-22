@@ -3,8 +3,9 @@
 - `tax`: `included` flag on combos, indicating that the tax is already included
   in the amounts it applies to. Supports multiple categories per line and mixing
   lines with and without taxes included.
-- `tax`: `included` flag on rate totals. Included and additional taxes with the
-  same rate are totalled separately.
+- `tax`: `included` flag on rate totals, set when the tax was included in all of
+  the amounts of the base. Included and additional taxes with the same rate share
+  a single rate total, without the flag.
 - `num`: `Percentage.Add` method.
 
 ## Changed
