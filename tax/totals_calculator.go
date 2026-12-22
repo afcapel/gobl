@@ -47,14 +47,10 @@ func (tc *TotalCalculator) Calculate(t *Total) error {
 		return err
 	}
 
-	var err error
 	if tc.Rounding == RoundingRuleCurrency {
-		err = tc.calculateCurrencyTotals(t, taxLines)
+		tc.calculateCurrencyTotals(t, taxLines)
 	} else {
-		err = tc.calculatePreciseTotals(t, taxLines)
-	}
-	if err != nil {
-		return err
+		tc.calculatePreciseTotals(t, taxLines)
 	}
 
 	// Included and non-included taxes at the same rate are calculated

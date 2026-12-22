@@ -9,7 +9,7 @@ import (
 // calculateCurrencyTotals performs all calculations using the currency's
 // precision, rounding each line's amounts before adding them to the sums,
 // so that the results can always be recalculated from the data presented.
-func (tc *TotalCalculator) calculateCurrencyTotals(t *Total, taxLines []*taxLine) error {
+func (tc *TotalCalculator) calculateCurrencyTotals(t *Total, taxLines []*taxLine) {
 	// round all the line totals to the currency's precision
 	for _, tl := range taxLines {
 		tl.total = tl.total.Rescale(tc.zero.Exp())
@@ -27,7 +27,6 @@ func (tc *TotalCalculator) calculateCurrencyTotals(t *Total, taxLines []*taxLine
 	}
 
 	t.calculateCurrencyFinalSums(tc.zero, true)
-	return nil
 }
 
 // includedGroup accumulates the tax-inclusive totals of the lines that share

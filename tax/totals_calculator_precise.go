@@ -7,7 +7,7 @@ import (
 // calculatePreciseTotals accumulates the rate bases with at least two extra
 // decimal places of precision above the currency's own, providing the most
 // accurate results possible when rounding the final sums.
-func (tc *TotalCalculator) calculatePreciseTotals(t *Total, taxLines []*taxLine) error {
+func (tc *TotalCalculator) calculatePreciseTotals(t *Total, taxLines []*taxLine) {
 	// always add 2 decimal places for all tax calculations
 	for _, tl := range taxLines {
 		tl.total = tl.total.RescaleUp(tc.zero.Exp() + 2)
@@ -30,7 +30,6 @@ func (tc *TotalCalculator) calculatePreciseTotals(t *Total, taxLines []*taxLine)
 	}
 
 	t.calculatePreciseFinalSums(tc.zero)
-	return nil
 }
 
 // calculatePreciseFinalSums provides the final category and document sums
