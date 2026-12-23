@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "225266d3073797e3aeca34694ef71311f897c7b41fde24e827465976e5df830d"
+			"val": "86310ebb58258876f7d4a44d82e4a3f2ea45fcbcd69ebc7d481d0b3f7bb2cef7"
 		}
 	},
 	"doc": {
@@ -69,8 +69,7 @@
 						"cat": "VAT",
 						"key": "standard",
 						"rate": "general",
-						"percent": "21.0%",
-						"included": true
+						"percent": "21.0%"
 					}
 				],
 				"total": "387654.30"
@@ -88,8 +87,7 @@
 						"cat": "VAT",
 						"key": "standard",
 						"rate": "general",
-						"percent": "21.0%",
-						"included": true
+						"percent": "21.0%"
 					}
 				],
 				"total": "60500.00"
@@ -142,7 +140,6 @@
 						"rates": [
 							{
 								"key": "standard",
-								"included": true,
 								"base": "370375.45",
 								"percent": "21.0%",
 								"amount": "77778.85"

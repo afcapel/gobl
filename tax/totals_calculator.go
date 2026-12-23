@@ -16,7 +16,8 @@ type TotalCalculator struct {
 	Currency currency.Code
 	Date     cal.Date
 	Lines    []TaxableLine
-	// Includes marks every combo with the category as included.
+	// Includes treats every combo with the category as included, without
+	// setting the included flag in the results.
 	Includes cbc.Code
 
 	zero     num.Amount
@@ -58,6 +59,7 @@ func (tc *TotalCalculator) Calculate(t *Total) error {
 	// of the amount was included, so keep that sum first.
 	tc.included = t.included()
 	t.mergeIncludedRates()
+	tc.clearImpliedFlags(t, taxLines)
 	return nil
 }
 
@@ -65,6 +67,28 @@ func (tc *TotalCalculator) Calculate(t *Total) error {
 // line totals during the last calculation, or nil if there were none.
 func (tc *TotalCalculator) Included() *num.Amount {
 	return tc.included
+}
+
+// clearImpliedFlags removes the included flag from the taxes of the category
+// that Includes already covers. Earlier versions of GOBL don't know the flag:
+// writing it in documents that don't need it would change their digest, and
+// those versions would then refuse them.
+func (tc *TotalCalculator) clearImpliedFlags(t *Total, taxLines []*taxLine) {
+	if tc.Includes.IsEmpty() {
+		return
+	}
+	for _, tl := range taxLines {
+		for _, c := range tl.taxes {
+			if c.Category == tc.Includes {
+				c.Included = false
+			}
+		}
+	}
+	if ct := t.Category(tc.Includes); ct != nil {
+		for _, rt := range ct.Rates {
+			rt.Included = false
+		}
+	}
 }
 
 // prepareCombos ensures the tax combos of every line have been calculated

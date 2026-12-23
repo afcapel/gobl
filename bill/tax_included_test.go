@@ -151,25 +151,48 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 		assert.Equal(t, "123.00", inv.Totals.Payable.String())
 	})
 
-	t.Run("prices include marks taxes", func(t *testing.T) {
-		inv := includedInvoice("ES", "", includedLine(12100, includedCombo("VAT", 210, false)))
-		inv.Tax.PricesInclude = tax.CategoryVAT
-		require.NoError(t, inv.Calculate())
-		assert.True(t, inv.Lines[0].Taxes[0].Included)
-		assert.Equal(t, tax.CategoryVAT, inv.Tax.PricesInclude)
-		first, err := json.Marshal(inv)
-		require.NoError(t, err)
-		require.NoError(t, inv.Calculate())
-		second, err := json.Marshal(inv)
-		require.NoError(t, err)
-		assert.JSONEq(t, string(first), string(second))
+	t.Run("prices include leaves the flag out", func(t *testing.T) {
+		for name, flagged := range map[string]bool{"without flag": false, "with flag": true} {
+			t.Run(name, func(t *testing.T) {
+				inv := includedInvoice("ES", "", includedLine(12100, includedCombo("VAT", 210, flagged)))
+				inv.Tax.PricesInclude = tax.CategoryVAT
+				require.NoError(t, inv.Calculate())
+				assert.Equal(t, tax.CategoryVAT, inv.Tax.PricesInclude)
+				assert.False(t, inv.Lines[0].Taxes[0].Included)
+				assert.False(t, inv.Totals.Taxes.Category(tax.CategoryVAT).Rates[0].Included)
+				assert.Equal(t, "21.00", inv.Totals.TaxIncluded.String())
+				assert.Equal(t, "121.00", inv.Totals.Payable.String())
 
-		// documents calculated before the flag was available
-		inv.Lines[0].Taxes[0].Included = false
-		require.NoError(t, inv.RemoveIncludedTaxes())
-		assert.Empty(t, inv.Tax.PricesInclude)
-		assert.Equal(t, "100.0000", inv.Lines[0].Item.Price.String())
-		assert.Equal(t, "121.00", inv.Totals.Payable.String())
+				first, err := json.Marshal(inv)
+				require.NoError(t, err)
+				assert.NotContains(t, string(first), `"included"`)
+				require.NoError(t, inv.Calculate())
+				second, err := json.Marshal(inv)
+				require.NoError(t, err)
+				assert.JSONEq(t, string(first), string(second))
+
+				require.NoError(t, inv.RemoveIncludedTaxes())
+				assert.Empty(t, inv.Tax.PricesInclude)
+				assert.Equal(t, "100.0000", inv.Lines[0].Item.Price.String())
+				assert.Equal(t, "121.00", inv.Totals.Payable.String())
+			})
+		}
+	})
+
+	t.Run("prices include keeps the flag of other categories", func(t *testing.T) {
+		inv := includedInvoice("IN", "",
+			includedLine(11800, includedCombo("CGST", 90, false), includedCombo("SGST", 90, true)),
+		)
+		inv.Tax.PricesInclude = "CGST"
+		for range 2 { // the result must be the same when recalculated
+			require.NoError(t, inv.Calculate())
+			assert.False(t, inv.Lines[0].Taxes.Get("CGST").Included)
+			assert.True(t, inv.Lines[0].Taxes.Get("SGST").Included)
+			assert.False(t, inv.Totals.Taxes.Category("CGST").Rates[0].Included)
+			assert.True(t, inv.Totals.Taxes.Category("SGST").Rates[0].Included)
+			assert.Equal(t, "18.00", inv.Totals.TaxIncluded.String())
+			assert.Equal(t, "118.00", inv.Totals.Payable.String())
+		}
 	})
 }
 
