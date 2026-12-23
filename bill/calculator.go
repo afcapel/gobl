@@ -172,7 +172,7 @@ func calculate(doc billable) error {
 	}
 
 	// Remove any included taxes from the total.
-	if ti := t.Taxes.Included(); ti != nil {
+	if ti := tc.Included(); ti != nil {
 		t.TaxIncluded = ti
 		t.Total = t.Total.MatchPrecision(*ti).Subtract(*ti)
 	}
@@ -320,8 +320,8 @@ func taxSets(doc billable) []tax.Set {
 }
 
 // markIncludedTaxes sets the included flag on all the document's taxes with
-// the category defined in the tax object's prices include property, needed for
-// documents calculated before the flag was available.
+// the category defined in the tax object's prices include property, as
+// calculated documents leave the flag out when the property already says it.
 func markIncludedTaxes(doc billable) {
 	tx := doc.getTax()
 	if tx == nil || tx.PricesInclude.IsEmpty() {

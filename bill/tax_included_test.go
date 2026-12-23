@@ -68,20 +68,17 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 				assert.Equal(t, "118.00", inv.Totals.Payable.String())
 			})
 
-			t.Run("mixed lines are grouped apart", func(t *testing.T) {
+			t.Run("mixed lines share one rate total", func(t *testing.T) {
 				inv := includedInvoice("ES", rr,
 					includedLine(12100, includedCombo("VAT", 210, true)),
 					includedLine(20000, includedCombo("VAT", 210, false)),
 				)
 				require.NoError(t, inv.Calculate())
 				rates := inv.Totals.Taxes.Category(tax.CategoryVAT).Rates
-				require.Len(t, rates, 2)
-				assert.True(t, rates[0].Included)
-				assert.Equal(t, "100.00", rates[0].Base.String())
-				assert.Equal(t, "21.00", rates[0].Amount.String())
-				assert.False(t, rates[1].Included)
-				assert.Equal(t, "200.00", rates[1].Base.String())
-				assert.Equal(t, "42.00", rates[1].Amount.String())
+				require.Len(t, rates, 1)
+				assert.False(t, rates[0].Included)
+				assert.Equal(t, "300.00", rates[0].Base.String())
+				assert.Equal(t, "63.00", rates[0].Amount.String())
 				assert.Equal(t, "21.00", inv.Totals.TaxIncluded.String())
 				assert.Equal(t, "300.00", inv.Totals.Total.String())
 				assert.Equal(t, "363.00", inv.Totals.Payable.String())
@@ -91,6 +88,42 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 				require.Len(t, rates, 1)
 				assert.Equal(t, "300.00", rates[0].Base.String())
 				assert.Equal(t, "363.00", inv.Totals.Payable.String())
+			})
+
+			t.Run("mixed lines keep other rates apart", func(t *testing.T) {
+				inv := includedInvoice("ES", rr,
+					includedLine(12100, includedCombo("VAT", 210, true)),
+					includedLine(11000, includedCombo("VAT", 100, true)),
+					includedLine(20000, includedCombo("VAT", 210, false)),
+				)
+				require.NoError(t, inv.Calculate())
+				rates := inv.Totals.Taxes.Category(tax.CategoryVAT).Rates
+				require.Len(t, rates, 2)
+				assert.False(t, rates[0].Included)
+				assert.Equal(t, "300.00", rates[0].Base.String())
+				assert.Equal(t, "63.00", rates[0].Amount.String())
+				assert.True(t, rates[1].Included)
+				assert.Equal(t, "100.00", rates[1].Base.String())
+				assert.Equal(t, "10.00", rates[1].Amount.String())
+				assert.Equal(t, "31.00", inv.Totals.TaxIncluded.String())
+				assert.Equal(t, "400.00", inv.Totals.Total.String())
+				assert.Equal(t, "473.00", inv.Totals.Payable.String())
+			})
+
+			t.Run("mixed lines add up surcharges", func(t *testing.T) {
+				included := includedCombo("VAT", 210, true)
+				included.Surcharge = num.NewPercentage(52, 3)
+				added := includedCombo("VAT", 210, false)
+				added.Surcharge = num.NewPercentage(52, 3)
+				inv := includedInvoice("ES", rr, includedLine(12100, included), includedLine(20000, added))
+				require.NoError(t, inv.Calculate())
+				vat := inv.Totals.Taxes.Category(tax.CategoryVAT)
+				require.Len(t, vat.Rates, 1)
+				assert.Equal(t, "300.00", vat.Rates[0].Base.String())
+				assert.Equal(t, "63.00", vat.Rates[0].Amount.String())
+				assert.Equal(t, "15.60", vat.Rates[0].Surcharge.Amount.String())
+				assert.Equal(t, "15.60", vat.Surcharge.String())
+				assert.Equal(t, "378.60", inv.Totals.Payable.String())
 			})
 
 			t.Run("exempt has nothing to include", func(t *testing.T) {
@@ -118,25 +151,48 @@ func TestInvoiceIncludedTaxes(t *testing.T) {
 		assert.Equal(t, "123.00", inv.Totals.Payable.String())
 	})
 
-	t.Run("prices include marks taxes", func(t *testing.T) {
-		inv := includedInvoice("ES", "", includedLine(12100, includedCombo("VAT", 210, false)))
-		inv.Tax.PricesInclude = tax.CategoryVAT
-		require.NoError(t, inv.Calculate())
-		assert.True(t, inv.Lines[0].Taxes[0].Included)
-		assert.Equal(t, tax.CategoryVAT, inv.Tax.PricesInclude)
-		first, err := json.Marshal(inv)
-		require.NoError(t, err)
-		require.NoError(t, inv.Calculate())
-		second, err := json.Marshal(inv)
-		require.NoError(t, err)
-		assert.JSONEq(t, string(first), string(second))
+	t.Run("prices include leaves the flag out", func(t *testing.T) {
+		for name, flagged := range map[string]bool{"without flag": false, "with flag": true} {
+			t.Run(name, func(t *testing.T) {
+				inv := includedInvoice("ES", "", includedLine(12100, includedCombo("VAT", 210, flagged)))
+				inv.Tax.PricesInclude = tax.CategoryVAT
+				require.NoError(t, inv.Calculate())
+				assert.Equal(t, tax.CategoryVAT, inv.Tax.PricesInclude)
+				assert.False(t, inv.Lines[0].Taxes[0].Included)
+				assert.False(t, inv.Totals.Taxes.Category(tax.CategoryVAT).Rates[0].Included)
+				assert.Equal(t, "21.00", inv.Totals.TaxIncluded.String())
+				assert.Equal(t, "121.00", inv.Totals.Payable.String())
 
-		// documents calculated before the flag was available
-		inv.Lines[0].Taxes[0].Included = false
-		require.NoError(t, inv.RemoveIncludedTaxes())
-		assert.Empty(t, inv.Tax.PricesInclude)
-		assert.Equal(t, "100.0000", inv.Lines[0].Item.Price.String())
-		assert.Equal(t, "121.00", inv.Totals.Payable.String())
+				first, err := json.Marshal(inv)
+				require.NoError(t, err)
+				assert.NotContains(t, string(first), `"included"`)
+				require.NoError(t, inv.Calculate())
+				second, err := json.Marshal(inv)
+				require.NoError(t, err)
+				assert.JSONEq(t, string(first), string(second))
+
+				require.NoError(t, inv.RemoveIncludedTaxes())
+				assert.Empty(t, inv.Tax.PricesInclude)
+				assert.Equal(t, "100.0000", inv.Lines[0].Item.Price.String())
+				assert.Equal(t, "121.00", inv.Totals.Payable.String())
+			})
+		}
+	})
+
+	t.Run("prices include keeps the flag of other categories", func(t *testing.T) {
+		inv := includedInvoice("IN", "",
+			includedLine(11800, includedCombo("CGST", 90, false), includedCombo("SGST", 90, true)),
+		)
+		inv.Tax.PricesInclude = "CGST"
+		for range 2 { // the result must be the same when recalculated
+			require.NoError(t, inv.Calculate())
+			assert.False(t, inv.Lines[0].Taxes.Get("CGST").Included)
+			assert.True(t, inv.Lines[0].Taxes.Get("SGST").Included)
+			assert.False(t, inv.Totals.Taxes.Category("CGST").Rates[0].Included)
+			assert.True(t, inv.Totals.Taxes.Category("SGST").Rates[0].Included)
+			assert.Equal(t, "18.00", inv.Totals.TaxIncluded.String())
+			assert.Equal(t, "118.00", inv.Totals.Payable.String())
+		}
 	})
 }
 

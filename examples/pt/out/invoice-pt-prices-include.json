@@ -4,7 +4,7 @@
 		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
 		"dig": {
 			"alg": "sha256",
-			"val": "ff106e32dbbdbf778fbfd02fe0cdd6c074c88cbb877b0df923fc76e6708c3929"
+			"val": "78e1906209627351ff48694fef48bb9ab3b4df4f27c6d33edd303b61e283c6f0"
 		}
 	},
 	"doc": {
@@ -63,7 +63,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -86,7 +85,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -109,7 +107,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -132,7 +129,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -155,7 +151,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -178,7 +173,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -201,7 +195,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -224,7 +217,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -247,7 +239,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -270,7 +261,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -293,7 +283,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -316,7 +305,6 @@
 						"key": "standard",
 						"rate": "reduced",
 						"percent": "6.0%",
-						"included": true,
 						"ext": {
 							"pt-region": "PT"
 						}
@@ -347,7 +335,6 @@
 						"rates": [
 							{
 								"key": "standard",
-								"included": true,
 								"ext": {
 									"pt-region": "PT"
 								},

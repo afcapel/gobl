@@ -204,6 +204,43 @@ func TestTotalScale(t *testing.T) {
 	})
 }
 
+func TestTotalMergeIncluded(t *testing.T) {
+	vat := func(base, amount int64, included bool) *tax.Total {
+		return &tax.Total{
+			Categories: []*tax.CategoryTotal{
+				{
+					Code: tax.CategoryVAT,
+					Rates: []*tax.RateTotal{
+						{
+							Included: included,
+							Base:     num.MakeAmount(base, 2),
+							Percent:  num.NewPercentage(210, 3),
+							Amount:   num.MakeAmount(amount, 2),
+						},
+					},
+					Amount: num.MakeAmount(amount, 2),
+				},
+			},
+			Sum: num.MakeAmount(amount, 2),
+		}
+	}
+
+	t.Run("only some included", func(t *testing.T) {
+		rates := vat(10000, 2100, true).Merge(vat(20000, 4200, false)).Category(tax.CategoryVAT).Rates
+		require.Len(t, rates, 1)
+		assert.False(t, rates[0].Included)
+		assert.Equal(t, "300.00", rates[0].Base.String())
+		assert.Equal(t, "63.00", rates[0].Amount.String())
+	})
+
+	t.Run("all included", func(t *testing.T) {
+		rates := vat(10000, 2100, true).Merge(vat(20000, 4200, true)).Category(tax.CategoryVAT).Rates
+		require.Len(t, rates, 1)
+		assert.True(t, rates[0].Included)
+		assert.Equal(t, "300.00", rates[0].Base.String())
+	})
+}
+
 func TestTotalMerge(t *testing.T) {
 	t.Run("basic merge", func(t *testing.T) {
 		tt := &tax.Total{

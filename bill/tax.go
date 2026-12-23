@@ -13,7 +13,7 @@ import (
 type Tax struct {
 	// Category of the tax already included in the line item prices, especially
 	// useful for B2C retailers with customers who prefer final prices inclusive of
-	// tax. All taxes with this category will be marked as `included`.
+	// tax. All taxes with this category are handled as `included`, without the flag.
 	//
 	// Deprecated: use the `included` flag of each tax instead.
 	PricesInclude cbc.Code `json:"prices_include,omitempty" jsonschema:"title=Prices Include"`
